@@ -1,191 +1,393 @@
--- Xóa các bản Rayfield cũ để tránh lỗi
-local Rayfield = loadstring(game:HttpGet('https://raw.githubusercontent.com/SiriusSoftwareLtd/Rayfield/main/source.lua'))()
+==================================================
 
-local Window = Rayfield:CreateWindow({
-    Name = "Fps Game",
-    LoadingTitle = "Đang Bypass....",
-    LoadingSubtitle = "by Mika",
-    ConfigurationSaving = { Enabled = false },
-    KeySystem = false -- Tắt key để menu hiện luôn
-})
+-- VISUAL MENU + ESP + HP + AIM FOV + AIMBOT (POV LOCK)
 
--- Ép buộc Menu hiện lên ngay khi script chạy
-Window:AddToConfig("MenuVisible", true)
+--==================================================
+
+
 
 ---------------- SERVICES ----------------
+
 local Players = game:GetService("Players")
+
 local RunService = game:GetService("RunService")
+
+local CoreGui = game:GetService("CoreGui")
+
 local UserInputService = game:GetService("UserInputService")
+
+
+
 local LocalPlayer = Players.LocalPlayer
+
 local Camera = workspace.CurrentCamera
 
----------------- SETTINGS ----------------
-local Settings = {
-    ESP = false,
-    HP = false,
-    Box = false,
-    AimBot = false,
-    AimFOV = false,
-    HardLock = 0.8,
-    FakeLag = false
-}
 
-local AIM_RADIUS = 250
-local aiming = false
-local lockedTarget = nil
 
----------------- TABS ----------------
-local MainTab = Window:CreateTab("Main", 4483362458)
-local VisualTab = Window:CreateTab("Visuals", 4483345998)
+---------------- GUI ----------------
 
----------------- COMBAT ----------------
-MainTab:CreateToggle({
-    Name = "Aimbot Hard Lock",
-    CurrentValue = false,
-    Callback = function(v) Settings.AimBot = v end,
-})
+local gui = Instance.new("ScreenGui", CoreGui)
 
-MainTab:CreateSlider({
-    Name = "Độ ghim (Hardness)",
-    Range = {0.1, 1},
-    Increment = 0.1,
-    CurrentValue = 0.8,
-    Callback = function(v) Settings.HardLock = v end,
-})
+gui.Name = "VisualMenu"
 
-MainTab:CreateKeybind({
-    Name = "Fake Lag (F)",
-    CurrentKey = "E",
-    Callback = function()
-        Settings.FakeLag = not Settings.FakeLag
-        settings().Network.IncomingReplicationLag = Settings.FakeLag and 1000 or 0
-        Rayfield:Notify({Title = "Fake Lag", Content = Settings.FakeLag and "Bật" or "Tắt"})
-    end,
-})
+gui.ResetOnSpawn = false
 
-MainTab:CreateKeybind({
-    Name = "Teleport to Closest (E)",
-    CurrentKey = "E",
-    Callback = function()
-        local target = getClosest()
-        if target and target.Character then
-            LocalPlayer.Character:MoveTo(target.Character.Head.Position)
-        end
-    end,
-})
 
----------------- VISUALS ----------------
-VisualTab:CreateToggle({
-    Name = "Box ESP",
-    CurrentValue = false,
-    Callback = function(v) Settings.Box = v end,
-})
 
-VisualTab:CreateToggle({
-    Name = "Highlight ESP",
-    CurrentValue = false,
-    Callback = function(v) Settings.ESP = v end,
-})
+local openBtn = Instance.new("TextButton", gui)
 
-VisualTab:CreateToggle({
-    Name = "Health Text",
-    CurrentValue = false,
-    Callback = function(v) Settings.HP = v end,
-})
+openBtn.Size = UDim2.fromOffset(48,48)
 
-VisualTab:CreateToggle({
-    Name = "Show FOV Circle",
-    CurrentValue = false,
-    Callback = function(v) Settings.AimFOV = v end,
-})
+openBtn.Position = UDim2.fromOffset(20,220)
 
----------------- LOGIC (GIỮ Y HỆT BẢN THỦ CÔNG) ----------------
-function getClosest()
-    local closest, dist = nil, AIM_RADIUS
-    for _,p in ipairs(Players:GetPlayers()) do
-        if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("Head") then
-            local pos, onscreen = Camera:WorldToViewportPoint(p.Character.Head.Position)
-            if onscreen then
-                local mag = (Vector2.new(pos.X, pos.Y) - Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)).Magnitude
-                if mag < dist then
-                    dist = mag
-                    closest = p
-                end
-            end
-        end
-    end
-    return closest
+openBtn.Text = "≡"
+
+openBtn.TextScaled = true
+
+openBtn.BackgroundColor3 = Color3.fromRGB(30,30,30)
+
+openBtn.TextColor3 = Color3.new(1,1,1)
+
+openBtn.Active, openBtn.Draggable = true, true
+
+
+
+local menu = Instance.new("Frame", gui)
+
+menu.Size = UDim2.fromOffset(220,240)
+
+menu.Position = UDim2.fromOffset(90,180)
+
+menu.BackgroundColor3 = Color3.fromRGB(20,20,20)
+
+menu.Visible = false
+
+menu.Active, menu.Draggable = true, true
+
+
+
+local title = Instance.new("TextLabel", menu)
+
+title.Size = UDim2.fromOffset(220,28)
+
+title.Text = "VISUAL MENU"
+
+title.TextScaled = true
+
+title.TextColor3 = Color3.new(1,1,1)
+
+title.BackgroundColor3 = Color3.fromRGB(40,40,40)
+
+
+
+local function toggleBtn(text, y)
+
+local b = Instance.new("TextButton", menu)
+
+b.Size = UDim2.fromOffset(200,28)
+
+b.Position = UDim2.fromOffset(10,y)
+
+b.BackgroundColor3 = Color3.fromRGB(60,60,60)
+
+b.TextColor3 = Color3.new(1,1,1)
+
+b.TextScaled = true
+
+local on = false
+
+b.Text = text..": OFF"
+
+b.MouseButton1Click:Connect(function()
+
+on = not on
+
+b.Text = text..(on and ": ON" or ": OFF")
+
+end)
+
+return function() return on end
+
 end
 
--- Vẽ FOV (Dùng Drawing API cho chuyên nghiệp)
-local circle = Drawing.new("Circle")
-circle.Transparency = 1
-circle.Thickness = 2
-circle.Color = Color3.fromRGB(0, 255, 0)
-circle.Filled = false
 
--- ESP & Boxes
-local boxes = {}
-local function createBox()
-    local b = Drawing.new("Square")
-    b.Thickness = 1
-    b.Color = Color3.new(1,0,0)
-    b.Filled = false
-    return b
+
+local ESP_ON    = toggleBtn("ESP", 40)
+
+local HP_ON     = toggleBtn("HP", 74)
+
+local AIMFOV_ON = toggleBtn("AIM FOV", 108)
+
+local AIMBOT_ON = toggleBtn("AIMBOT", 142)
+
+
+
+openBtn.MouseButton1Click:Connect(function()
+
+menu.Visible = not menu.Visible
+
+end)
+
+
+
+---------------- AIM FOV ----------------
+
+local fov = Instance.new("Frame", gui)
+
+fov.AnchorPoint = Vector2.new(0.5,0.5)
+
+fov.Position = UDim2.fromScale(0.5,0.5)
+
+fov.Size = UDim2.fromOffset(250,250)
+
+fov.BackgroundTransparency = 1
+
+fov.Visible = false
+
+
+
+local stroke = Instance.new("UIStroke", fov)
+
+stroke.Thickness = 2
+
+stroke.Color = Color3.fromRGB(0,255,0)
+
+
+
+local corner = Instance.new("UICorner", fov)
+
+corner.CornerRadius = UDim.new(1,0)
+
+
+
+---------------- ESP + HP ----------------
+
+local highlights = {}
+
+local hpTags = {}
+
+
+
+local function addESP(plr)
+
+if plr == LocalPlayer then return end
+
+plr.CharacterAdded:Connect(function(char)
+
+task.wait(0.4)
+
+local hum = char:FindFirstChildOfClass("Humanoid")
+
+local head = char:FindFirstChild("Head")
+
+if hum and head then
+
+local h = Instance.new("Highlight", char)
+
+h.FillTransparency = 1
+
+h.OutlineColor = Color3.fromRGB(255,0,0)
+
+h.Enabled = false
+
+highlights[plr] = h
+
+
+
+local bb = Instance.new("BillboardGui", head)
+
+bb.Size = UDim2.fromOffset(70,20)
+
+bb.StudsOffset = Vector3.new(0,2.3,0)
+
+bb.AlwaysOnTop = true
+
+bb.Enabled = false
+
+
+
+local tl = Instance.new("TextLabel", bb)
+
+tl.Size = UDim2.fromScale(1,1)
+
+tl.BackgroundTransparency = 1
+
+tl.TextColor3 = Color3.new(0,1,0)
+
+tl.TextScaled = true
+
+
+
+hpTags[plr] = {bb=bb, hum=hum, tl=tl}
+
 end
+
+end)
+
+end
+
+
+
+for _,p in ipairs(Players:GetPlayers()) do addESP(p) end
+
+Players.PlayerAdded:Connect(addESP)
+
+
+
+---------------- ESP LOOP ----------------
 
 RunService.RenderStepped:Connect(function()
-    -- FOV Circle
-    circle.Visible = Settings.AimFOV
-    circle.Radius = AIM_RADIUS
-    circle.Position = Vector2.new(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
 
-    -- Aimbot
-    if Settings.AimBot and aiming and lockedTarget and lockedTarget.Character then
-        local head = lockedTarget.Character:FindFirstChild("Head")
-        if head then
-            Camera.CFrame = Camera.CFrame:Lerp(CFrame.new(Camera.CFrame.Position, head.Position), Settings.HardLock)
-        end
-    end
+fov.Visible = AIMFOV_ON()
 
-    -- ESP & Boxes
-    for _, p in ipairs(Players:GetPlayers()) do
-        if p ~= LocalPlayer and p.Character then
-            -- Highlight & HP y hệt bản cũ của bạn
-            local high = p.Character:FindFirstChildOfClass("Highlight")
-            if high then high.Enabled = Settings.ESP end
-            
-            -- Box logic
-            if Settings.Box then
-                if not boxes[p] then boxes[p] = createBox() end
-                local root = p.Character:FindFirstChild("HumanoidRootPart")
-                if root then
-                    local pos, onscreen = Camera:WorldToViewportPoint(root.Position)
-                    if onscreen then
-                        local size = 2000 / pos.Z
-                        boxes[p].Size = Vector2.new(size, size * 1.5)
-                        boxes[p].Position = Vector2.new(pos.X - size/2, pos.Y - (size*1.5)/2)
-                        boxes[p].Visible = true
-                    else boxes[p].Visible = false end
-                end
-            elseif boxes[p] then boxes[p].Visible = false end
-        end
-    end
+
+
+for _,h in pairs(highlights) do
+
+h.Enabled = ESP_ON()
+
+end
+
+
+
+for _,t in pairs(hpTags) do
+
+if HP_ON() then
+
+t.bb.Enabled = true
+
+t.tl.Text = math.floor(t.hum.Health).." / "..math.floor(t.hum.MaxHealth)
+
+else
+
+t.bb.Enabled = false
+
+end
+
+end
+
 end)
 
-UserInputService.InputBegan:Connect(function(i, chat)
-    if chat then return end
-    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.MouseButton2 then
-        aiming = true
-        lockedTarget = getClosest()
-    end
+
+
+--==================================================
+
+-- AIMBOT (LOCK POV + LEFT & RIGHT CLICK)
+
+--==================================================
+
+
+
+local mouse = LocalPlayer:GetMouse()
+
+local lockedTarget = nil
+
+local aiming = false
+
+local AIM_RADIUS = 250
+
+
+
+local function getClosest()
+
+local closest, dist = nil, math.huge
+
+for _,p in ipairs(Players:GetPlayers()) do
+
+if p ~= LocalPlayer and p.Character and p.Character:FindFirstChild("Head") then
+
+local hum = p.Character:FindFirstChildOfClass("Humanoid")
+
+if hum and hum.Health > 0 then
+
+local pos, onscreen = Camera:WorldToViewportPoint(p.Character.Head.Position)
+
+if onscreen then
+
+local mag = (Vector2.new(pos.X,pos.Y) - Vector2.new(mouse.X,mouse.Y)).Magnitude
+
+if mag < dist and mag < AIM_RADIUS then
+
+dist = mag
+
+closest = p
+
+end
+
+end
+
+end
+
+end
+
+end
+
+return closest
+
+end
+
+
+
+UserInputService.InputBegan:Connect(function(i)
+
+if not AIMBOT_ON() then return end
+
+if i.UserInputType == Enum.UserInputType.MouseButton1
+
+or i.UserInputType == Enum.UserInputType.MouseButton2 then
+
+aiming = true
+
+if not lockedTarget then
+
+lockedTarget = getClosest()
+
+end
+
+end
+
 end)
+
+
 
 UserInputService.InputEnded:Connect(function(i)
-    if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.MouseButton2 then
-        aiming = false
-        lockedTarget = nil
-    end
+
+if i.UserInputType == Enum.UserInputType.MouseButton1
+
+or i.UserInputType == Enum.UserInputType.MouseButton2 then
+
+aiming = false
+
+lockedTarget = nil
+
+end
+
 end)
 
-Rayfield:Notify({Title = "Thành công!", Content = "Menu đã sẵn sàng. Phím đóng/mở mặc định là RightCtrl.", Duration = 5})
+
+
+RunService.RenderStepped:Connect(function()
+
+if not AIMBOT_ON() then return end
+
+if aiming and lockedTarget
+
+and lockedTarget.Character
+
+and lockedTarget.Character:FindFirstChild("Head") then
+
+
+
+local headPos = lockedTarget.Character.Head.Position
+
+Camera.CFrame = Camera.CFrame:Lerp(
+
+CFrame.new(Camera.CFrame.Position, headPos),
+
+0.35 -- độ ghim (0.5 = gắt hơn)
+
+)
+
+end
+
+end)
