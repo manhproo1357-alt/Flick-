@@ -1,9 +1,9 @@
 local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
 
 local Window = Rayfield:CreateWindow({
-    Name = "FLICK MENU - RAYFIELD EDITION",
-    LoadingTitle = "Loading Systems...",
-    LoadingSubtitle = "by Gemini",
+    Name = "Fps game",
+    LoadingTitle = "Bypass cheat...
+    LoadingSubtitle = "by Mika",
     ConfigurationSaving = { Enabled = false }
 })
 
